@@ -154,12 +154,25 @@ const fetchIsCoreUpdateAvailable = async () => {
 }
 
 export const checkUIUpdate = async () => {
+  if (!can('dashboardUpgrade')) return
+
+  const commitId = __COMMIT_ID__
+
+  if (!commitId) return
+
   const { tag_name } = await fetchWithLocalCache<{ tag_name: string }>(
-    'https://api.github.com/repos/Zephyruso/zashboard/releases/latest',
-    zashboardVersion.value,
+    'https://api.github.com/repos/hide-and-seek-tech/zashboard/releases/latest',
+    commitId,
   )
 
-  isUIUpdateAvailable.value = Boolean(tag_name && tag_name !== `v${zashboardVersion.value}`)
+  if (!tag_name) return
+
+  const { status } = await fetchWithLocalCache<{ status: string }>(
+    `https://api.github.com/repos/hide-and-seek-tech/zashboard/compare/${tag_name}...${commitId}`,
+    commitId,
+  )
+
+  isUIUpdateAvailable.value = status === 'behind'
 
   if (isUIUpdateAvailable.value && autoUpgradeDashboard.value) {
     upgradeUI().catch(() => {})

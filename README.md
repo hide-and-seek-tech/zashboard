@@ -103,6 +103,6 @@ Saved backends and explicit URL backend parameters retain their existing behavio
 
 ## Credits
 
-Fork of [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) by Zephyruso (original author).
+Original author: Zephyruso. Maintained and released from this repository (https://github.com/hide-and-seek-tech/zashboard).
 
 ### I code just for fun, not for money. If you really want to donate, please consider donating to [UNICEF](https://www.unicef.org/) to help hungry children.
