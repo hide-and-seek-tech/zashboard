@@ -94,7 +94,20 @@ export const getUrlFromBackend = (end: {
   return `${end.protocol}://${getHostFromBackend(end)}${end.secondaryPath || ''}`
 }
 
-export const getBackendProbeUrl = (end: Omit<Backend, 'uuid'>) => getUrlFromBackend(end)
+// sing-box 后端复用顶层连接字段作为 gRPC baseUrl(secondaryPath 留空)。
+export const getSingboxUrlFromBackend = (
+  end: Pick<Backend, 'type' | 'protocol' | 'host' | 'port'>,
+) => {
+  if (end.type !== 'singbox' || !end.host) return ''
+  return `${end.protocol}://${getHostFromBackend(end)}`
+}
+
+export const getSingboxSecret = (end: Pick<Backend, 'type' | 'password'>) =>
+  end.type === 'singbox' ? end.password || '' : ''
+
+// 探测 / 诊断打的那个地址:sing-box 走 gRPC baseUrl,其余走 Clash REST 根路径。
+export const getBackendProbeUrl = (end: Omit<Backend, 'uuid'>) =>
+  end.type === 'singbox' ? getSingboxUrlFromBackend(end) : getUrlFromBackend(end)
 
 export const getLabelFromBackend = (end: Omit<Backend, 'uuid'>) => {
   return end.label || getHostFromBackend(end)
@@ -137,7 +150,9 @@ const getBackendFromQuery = (
   host: string,
   port: string,
 ): Omit<Backend, 'uuid'> => ({
-  type: (query.get('type') === 'dae' ? 'dae' : 'clash') as BackendType,
+  type: (query.get('type') === 'singbox' || query.get('type') === 'dae'
+    ? query.get('type')
+    : 'clash') as BackendType,
   protocol: getProtocolFromQuery(query),
   secondaryPath: query.get('secondaryPath') || '',
   host,

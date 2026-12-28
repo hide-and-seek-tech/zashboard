@@ -18,6 +18,7 @@ export const supportedLogLevels = computed(() => {
 
   if (can('traceLogLevel')) levels.unshift(LOG_LEVEL.Trace)
   if (can('silentLogLevel')) levels.push(LOG_LEVEL.Silent)
+  if (can('extraLogLevels')) levels.push(LOG_LEVEL.Fatal, LOG_LEVEL.Panic)
 
   return levels
 })

@@ -120,4 +120,8 @@ Opening `http://192.168.1.1:9090/ui` automatically connects to `http://192.168.1
 
 Saved backends and explicit URL backend parameters retain their existing behavior. Automatic same-origin detection does not override them.
 
+## Credits
+
+Fork of [Zephyruso/zashboard](https://github.com/Zephyruso/zashboard) by Zephyruso (original author).
+
 ### I code just for fun, not for money. If you really want to donate, please consider donating to [UNICEF](https://www.unicef.org/) to help hungry children.

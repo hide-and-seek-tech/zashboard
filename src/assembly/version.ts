@@ -1,6 +1,7 @@
 import DaeLogo from '@/assets/images/dae.jpg'
 import HonkLogo from '@/assets/images/honk.svg'
 import MetacubexLogo from '@/assets/images/metacubex.jpg'
+import SingBoxLogo from '@/assets/images/sing-box.svg'
 import { MIHOMO, MIHOMO_CHANNEL } from '@/constant'
 import { fetchWithLocalCache } from '@/helper/cache'
 import { getRequestErrorMessage } from '@/helper/request-error'
@@ -8,7 +9,7 @@ import { autoUpgradeCore, autoUpgradeDashboard, checkUpgradeCore } from '@/store
 import { activeBackend } from '@/store/setup'
 import type { Backend } from '@/types'
 import { computed, nextTick, ref } from 'vue'
-import { can, core, Core, resetCore } from './backend'
+import { apiVersion, can, core, Core, resetCore, startedAt } from './backend'
 import { fetchCapabilities, resetCapabilities } from './capabilities'
 import { driver } from './driver'
 
@@ -28,6 +29,9 @@ export const backendProbe = ref<BackendProbe | undefined>()
 
 const detectCore = (versionString: string): Core => {
   if (/\bhonk\b/i.test(versionString)) return Core.Honk
+  if (activeBackend.value?.type === 'singbox' || versionString.includes('sing-box')) {
+    return Core.Singbox
+  }
   if (activeBackend.value?.type === 'dae') return Core.Dae
   if (!versionString) return Core.Unknown
   return Core.Mihomo
@@ -35,6 +39,8 @@ const detectCore = (versionString: string): Core => {
 
 export const coreBrand = computed(() => {
   switch (core.value) {
+    case Core.Singbox:
+      return { logo: SingBoxLogo, url: 'https://github.com/sagernet/sing-box' }
     case Core.Honk:
       return { logo: HonkLogo, url: 'https://github.com/Glassyiris/honk' }
     case Core.Dae:
@@ -92,6 +98,8 @@ const probeBackendVersion = async (backend: Backend) => {
 
   version.value = versionString
   core.value = detectCore(version.value)
+  apiVersion.value = driver().system.apiVersion?.() ?? 0
+  startedAt.value = driver().system.startedAt?.() ?? 0
 
   if (backend.type === 'dae') {
     await fetchCapabilities()

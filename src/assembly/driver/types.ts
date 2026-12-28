@@ -51,6 +51,7 @@ export interface TrafficSample {
 
 export interface MemorySample {
   inuse: number
+  goroutines?: number
 }
 
 export interface HistorySample {
@@ -100,6 +101,8 @@ export interface SystemDriver {
     authenticate?: boolean,
   ): Promise<ProbeResult>
   fetchVersion(): Promise<string>
+  apiVersion?: () => number
+  startedAt?: () => number
   upgradeCore(channel: 'release' | 'alpha' | 'auto'): Promise<void>
   restartCore(): Promise<void>
   upgradeUI(): Promise<void>

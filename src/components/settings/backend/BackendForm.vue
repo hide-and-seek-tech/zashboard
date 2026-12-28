@@ -42,7 +42,10 @@
       </div>
     </div>
 
-    <div class="flex flex-col gap-1">
+    <div
+      v-if="!isSingbox"
+      class="flex flex-col gap-1"
+    >
       <label class="flex items-center gap-1 text-sm">
         <span>{{ $t('secondaryPath') }} ({{ $t('optional') }})</span>
         <span
@@ -77,7 +80,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label class="text-sm">{{ isDae && !isPasswordMode ? $t('token') : $t('password') }}</label>
+      <label class="text-sm">
+        {{ (isDae && !isPasswordMode) || isSingbox ? $t('token') : $t('password') }}
+      </label>
       <input
         type="password"
         class="input input-sm w-full"
@@ -108,9 +113,11 @@ const model = defineModel<Omit<Backend, 'uuid'>>({ required: true })
 
 const backendTypeOptions = [
   { value: 'clash' as BackendType, label: 'Clash' },
+  { value: 'singbox' as BackendType, label: 'sing-box' },
   { value: 'dae' as BackendType, label: 'dae' },
 ]
 
+const isSingbox = computed(() => model.value.type === 'singbox')
 const isDae = computed(() => model.value.type === 'dae')
 
 const authMode = ref<DaeAuthMode | ''>('')

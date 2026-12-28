@@ -5,6 +5,7 @@ import { daeCapabilities } from './capabilities'
 
 export enum Core {
   Mihomo = 'mihomo',
+  Singbox = 'singbox',
   Honk = 'honk',
   Dae = 'dae',
   Unknown = 'unknown',
@@ -12,12 +13,22 @@ export enum Core {
 
 export const core = ref<Core>(Core.Unknown)
 
+// sing-box gRPC API 版本(由 getVersion 返回),驱动 apiVersion 门控的工具能力。
+export const apiVersion = ref(0)
+
+// sing-box 内核启动时刻(ms epoch);0 表示未知 / 当前后端无此能力。
+export const startedAt = ref(0)
+
 export const resetCore = () => {
   core.value = Core.Unknown
+  apiVersion.value = 0
+  startedAt.value = 0
 }
 
+const isClashChannel = computed(() => activeBackend.value?.type === 'clash')
+
 const isNonMihomoCore = computed(
-  () => core.value === Core.Honk && activeBackend.value?.type !== 'dae',
+  () => isClashChannel.value && (core.value === Core.Singbox || core.value === Core.Honk),
 )
 
 const isForkCoreOverride = computed(() => isNonMihomoCore.value && displayAllFeatures.value)
@@ -37,6 +48,7 @@ export type Cap =
   | 'configPatch'
   | 'traceLogLevel'
   | 'silentLogLevel'
+  | 'extraLogLevels'
   | 'runtimeStats'
   | 'latencyTest'
   | 'proxyProviderUpdate'
@@ -65,8 +77,37 @@ export type Cap =
   | 'entryManage'
   | 'groupConfigPatch'
   | 'lifecycleControl'
+  | 'customGlobalNode'
+  | 'logTypeFilter'
+  | 'logConnectionDetail'
+  | 'disconnectOnModeChange'
+  | 'tools'
+  | 'goroutines'
+  | 'startedAt'
+  | 'usbip'
+  | 'openvpn'
+  | 'taildrop'
+  | 'tailscaleCert'
+  | 'vpnStatus'
+  | 'netbird'
+  | 'notifications'
 
 type Caps = Partial<Record<Cap, boolean>>
+
+// sing-box 内核在 Clash 兼容 API 上的软能力(日志级别扩展等)。
+const singboxCoreCaps = computed<Caps>(() => {
+  const singbox = core.value === Core.Singbox
+
+  return {
+    customGlobalNode: singbox,
+    logTypeFilter: singbox,
+    logConnectionDetail: singbox,
+    disconnectOnModeChange: singbox,
+    traceLogLevel: singbox || core.value === Core.Honk,
+    extraLogLevels: singbox,
+    silentLogLevel: singbox || core.value === Core.Mihomo,
+  }
+})
 
 const clashCaps = computed<Caps>(() => {
   const mihomo = core.value === Core.Mihomo
@@ -85,9 +126,6 @@ const clashCaps = computed<Caps>(() => {
     coreUpdateCheck: mihomo,
     configPatch: mihomo,
 
-    traceLogLevel: honk,
-    silentLogLevel: mihomo,
-
     runtimeStats: honk,
 
     latencyTest: true,
@@ -100,6 +138,32 @@ const clashCaps = computed<Caps>(() => {
     connectionsClose: true,
     customTestUrl: true,
     nodeLatencyTest: true,
+
+    ...singboxCoreCaps.value,
+  }
+})
+
+const singboxCaps = computed<Caps>(() => {
+  const active = activeBackend.value?.type === 'singbox'
+  const version = apiVersion.value
+
+  return {
+    tools: active,
+    goroutines: active,
+    startedAt: active,
+    traceLogLevel: active,
+    extraLogLevels: active,
+    silentLogLevel: active,
+    latencyTest: active,
+    nodeLatencyTest: active,
+    connectionsClose: active,
+    usbip: active && version >= 2,
+    openvpn: active && version >= 3,
+    taildrop: active && version >= 4,
+    tailscaleCert: active && version >= 5,
+    vpnStatus: active && version >= 6,
+    netbird: active && version >= 7,
+    notifications: active && version >= 7,
   }
 })
 
@@ -144,9 +208,11 @@ const daeCaps = computed<Caps>(() => {
   }
 })
 
-const soft = computed<Caps>(() =>
-  activeBackend.value?.type === 'dae' ? daeCaps.value : clashCaps.value,
-)
+const soft = computed<Caps>(() => {
+  const type = activeBackend.value?.type
+
+  return type === 'dae' ? daeCaps.value : type === 'singbox' ? singboxCaps.value : clashCaps.value
+})
 
 export const can = (cap: Cap): boolean => {
   if (!activeBackend.value) return false

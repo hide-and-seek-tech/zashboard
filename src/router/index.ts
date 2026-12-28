@@ -1,3 +1,4 @@
+import { apiVersion, can, core, type Cap } from '@/assembly/backend'
 import { ROUTE_NAME } from '@/constant'
 import { resolvePageTransition } from '@/helper/page-transition'
 import { getLabelFromBackend } from '@/helper/utils'
@@ -43,11 +44,20 @@ const childrenRouter = [
     component: RulesPage,
   },
   {
+    path: 'tools',
+    name: ROUTE_NAME.tools,
+    component: () => import('@/views/ToolsPage.vue'),
+  },
+  {
     path: 'settings',
     name: ROUTE_NAME.settings,
     component: SettingsPage,
   },
 ]
+
+const ROUTE_CAPABILITY: Partial<Record<string, Cap>> = {
+  [ROUTE_NAME.tools]: 'tools',
+}
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -84,6 +94,12 @@ router.beforeEach((to, from) => {
 
   if (!activeBackend.value && to.name !== ROUTE_NAME.setup) {
     router.push({ name: ROUTE_NAME.setup, query: to.query })
+    return
+  }
+
+  const requiredCap = typeof to.name === 'string' ? ROUTE_CAPABILITY[to.name] : undefined
+  if (requiredCap && !can(requiredCap)) {
+    router.push({ name: ROUTE_NAME.proxies })
   }
 })
 
@@ -95,6 +111,14 @@ watch([language, activeBackend], () => {
   setTimeout(() => {
     setTitleByName(router.currentRoute.value.name)
   })
+})
+
+watch([activeBackend, core, apiVersion], () => {
+  const name = router.currentRoute.value.name
+  const requiredCap = typeof name === 'string' ? ROUTE_CAPABILITY[name] : undefined
+  if (requiredCap && !can(requiredCap)) {
+    router.push({ name: ROUTE_NAME.proxies })
+  }
 })
 
 export default router
