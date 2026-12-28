@@ -36,6 +36,7 @@ jobs:
           zip -r dist${{ matrix.font.suffix }}.zip dist
 
       - name: Upload Release Asset
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v3
         with:
           files: ./dist${{ matrix.font.suffix }}.zip
