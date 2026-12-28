@@ -23,9 +23,9 @@ jobs:
           - { key: sarasa, suffix: '-sarasa-only' }
           - { key: none, suffix: '-no-fonts' }
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@v3
 
       - name: Build and Zip the dist folder
         env:
@@ -36,6 +36,6 @@ jobs:
           zip -r dist${{ matrix.font.suffix }}.zip dist
 
       - name: Upload Release Asset
-        uses: softprops/action-gh-release@v3.1.1
+        uses: softprops/action-gh-release@v3
         with:
           files: ./dist${{ matrix.font.suffix }}.zip
